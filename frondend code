@@ -1,0 +1,108 @@
+components
+PostTable.js
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+
+
+const API = 'http://localhost:5000/api/posts';
+
+export default function PostTable() {
+  const [posts, setPosts] = useState([]);
+  const [form, setForm] = useState({ title: '', body: '' });
+  const [editId, setEditId] = useState(null);
+
+  const loadPosts = async () => {
+    const res = await axios.get(API);
+    setPosts(res.data);
+  };
+
+  useEffect(() => { loadPosts(); }, []);
+
+  const submit = async e => {
+    e.preventDefault();
+    if (editId) {
+      await axios.put(`${API}/${editId}`, form);
+      setEditId(null);
+    } else {
+      await axios.post(API, { ...form, userId: 1 });
+    }
+    setForm({ title: '', body: '' });
+    loadPosts();
+  };
+
+  const del = async id => {
+    await axios.delete(`${API}/${id}`);
+    loadPosts();
+  };
+
+  const startEdit = p => {
+    setEditId(p._id);
+    setForm({ title: p.title, body: p.body });
+  };
+
+  return (
+    <div>
+      <h1>MongoDB Posts</h1>
+      <form onSubmit={submit}>
+        <input
+          placeholder="Title"
+          value={form.title}
+          onChange={e => setForm({ ...form, title: e.target.value })}
+        />
+        <input
+          placeholder="Body"
+          value={form.body}
+          onChange={e => setForm({ ...form, body: e.target.value })}
+        />
+        <button type="submit">{editId ? 'Update' : 'Add'}</button>
+      </form>
+
+      <table border="1" cellPadding="8" style={{ marginTop: 20 }}>
+        <thead>
+          <tr>
+            <th>Title</th><th>Body</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {posts.map(p => (
+            <tr key={p._id}>
+              <td>{p.title}</td>
+              <td>{p.body}</td>
+              <td>
+                <button onClick={() => startEdit(p)}>Edit</button>
+                <button onClick={() => del(p._id)}>Delete</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+
+
+App.js
+import React from 'react';
+import PostTable from './components/PostTable';
+
+export default function App() {
+  return (
+    <div className="App">
+      <PostTable />
+    </div>
+  );
+}
+
+
+index.js
+
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './App.css';
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+
